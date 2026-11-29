@@ -10,8 +10,11 @@ if ! command -v "$BLENDER_BIN" >/dev/null 2>&1; then
 fi
 
 mkdir -p blender/assets game/assets
-echo "Blender headless asset uretimi..."
+echo "Blender headless asset uretimi (starter)..."
 "$BLENDER_BIN" --background --python blender/scripts/make_starter_assets.py
+
+echo "Luks GT araci uretiliyor (kodla, bpy)..."
+"$BLENDER_BIN" --background --python blender/scripts/luxury_car.py
 
 echo "Cikti kontrolu:"
 ls -lh blender/assets/ game/assets/ 2>/dev/null || true

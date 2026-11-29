@@ -52,3 +52,31 @@ def test_shell_scripts_reference_versions():
     assert "4.7.2" in godot_sh
     assert re.search(r"download\.blender\.org", blender_sh)
     assert re.search(r"github\.com/godotengine/godot/releases", godot_sh)
+
+
+def test_luxury_car_script():
+    """Luks GT betigi: bmesh loft, Cycles, for donguleri, CLI secenekleri."""
+    text = (ROOT / "blender" / "scripts" / "luxury_car.py").read_text()
+    assert "bmesh" in text
+    assert "CYCLES" in text
+    assert "for i in range" in text  # jant/izgara cogaltma
+    assert "Subdiv" in text or "SUBSURF" in text
+    assert "--render" in text
+    assert "luxury_gt.glb" in text
+    # Fare/klavye yok: sadece bpy ile uretim
+    assert "bpy.ops.mesh.primitive" in text
+
+
+def test_vfx_scripts():
+    """VFX: Blender parcacik/compositor + Godot GPUParticles/shader."""
+    vfx_py = (ROOT / "blender" / "scripts" / "vfx_setup.py").read_text()
+    assert "particle" in vfx_py.lower()
+    assert "Glare" in vfx_py
+    assert "motion_blur" in vfx_py.lower()
+    for name in ["tools/install_vfx.sh", "docs/VFX.md",
+                 "game/scripts/car_controller.gd", "game/scripts/vfx_manager.gd",
+                 "game/shaders/speed_lines.gdshader", "game/scenes/car.tscn"]:
+        assert (ROOT / name).exists(), f"eksik: {name}"
+    car_tscn = (ROOT / "game" / "scenes" / "car.tscn").read_text()
+    assert "GPUParticles3D" in car_tscn
+    assert "SpotLight3D" in car_tscn

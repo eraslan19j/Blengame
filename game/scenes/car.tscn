@@ -1,0 +1,81 @@
+[gd_scene load_steps=8 format=3 uid="uid://blengame_car"]
+
+[ext_resource type="Script" path="res://scripts/car_controller.gd" id="1_car"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_body"]
+size = Vector3(5.3, 0.9, 2.0)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_wheel"]
+top_radius = 0.36
+bottom_radius = 0.36
+height = 0.28
+radial_segments = 24
+
+[sub_resource type="ParticleProcessMaterial" id="Particle_drift"]
+direction = Vector3(0, 1, 0)
+spread = 30.0
+initial_velocity_min = 1.0
+initial_velocity_max = 2.5
+gravity = Vector3(0, 0.5, 0)
+scale_min = 0.3
+scale_max = 0.8
+
+[sub_resource type="ParticleProcessMaterial" id="Particle_speed"]
+direction = Vector3(0, 0, 1)
+spread = 15.0
+initial_velocity_min = 8.0
+initial_velocity_max = 14.0
+gravity = Vector3(0, 0, 0)
+scale_min = 0.05
+scale_max = 0.15
+
+[node name="Car" type="Node3D"]
+script = ExtResource("1_car")
+
+[node name="Body" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
+mesh = SubResource("BoxMesh_body")
+
+[node name="WheelFL" type="MeshInstance3D" parent="."]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 1.6, 0.36, 0.82)
+mesh = SubResource("CylinderMesh_wheel")
+
+[node name="WheelFR" type="MeshInstance3D" parent="."]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 1.6, 0.36, -0.82)
+mesh = SubResource("CylinderMesh_wheel")
+
+[node name="WheelRL" type="MeshInstance3D" parent="."]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -1.6, 0.36, 0.82)
+mesh = SubResource("CylinderMesh_wheel")
+
+[node name="WheelRR" type="MeshInstance3D" parent="."]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -1.6, 0.36, -0.82)
+mesh = SubResource("CylinderMesh_wheel")
+
+[node name="HeadlightL" type="SpotLight3D" parent="."]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 2.5, 0.9, 0.62)
+light_energy = 2.0
+spot_range = 20.0
+spot_angle = 25.0
+
+[node name="HeadlightR" type="SpotLight3D" parent="."]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 2.5, 0.9, -0.62)
+light_energy = 2.0
+spot_range = 20.0
+spot_angle = 25.0
+
+[node name="VFX" type="Node3D" parent="."]
+
+[node name="DriftSmoke" type="GPUParticles3D" parent="VFX"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 0.2, 0)
+amount = 64
+lifetime = 1.2
+process_material = SubResource("Particle_drift")
+emitting = false
+
+[node name="SpeedLines" type="GPUParticles3D" parent="VFX"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
+amount = 128
+lifetime = 0.6
+process_material = SubResource("Particle_speed")
+emitting = false

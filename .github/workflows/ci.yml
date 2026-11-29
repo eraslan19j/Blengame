@@ -19,6 +19,7 @@ jobs:
           bash -n tools/install_all.sh
           bash -n tools/verify_install.sh
           bash -n tools/export_assets.sh
+          bash -n tools/install_vfx.sh
       - name: Python compile + testler
         run: |
           python -m py_compile blender/scripts/*.py
@@ -43,6 +44,11 @@ jobs:
           blender --background --python blender/scripts/check_blender.py
           bash tools/export_assets.sh
           ls -lh game/assets/
+      - name: Luks GT + VFX headless testi
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          blender --background --python blender/scripts/luxury_car.py --python blender/scripts/vfx_setup.py
+          ls -lh blender/assets/ game/assets/
       - name: Godot headless import
         run: |
           export PATH="$HOME/.local/bin:$PATH"
