@@ -30,9 +30,10 @@ jobs:
           SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           if [ -x "$SDKMANAGER" ]; then
             yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
-            "$SDKMANAGER" "platform-tools" "platforms;android-34" "build-tools;34.0.0" || true
+            "$SDKMANAGER" "platform-tools" "platforms;android-34" "platforms;android-35" "build-tools;34.0.0" "build-tools;35.0.0" || true
           fi
           ls "$ANDROID_HOME"
+          ls "$ANDROID_HOME/build-tools" 2>/dev/null || true
 
       - name: Godot 4.7.2 + template kur
         run: |
@@ -52,7 +53,9 @@ jobs:
         run: |
           export PATH="$HOME/.local/bin:$PATH"
           mkdir -p build/android
-          godot --headless --path game --export-release "Android" build/android/blengame.apk
+          cp debug.keystore game/debug.keystore 2>/dev/null || true
+          godot --headless --path game --import 2>&1 | tail -5 || true
+          godot --headless --path game --export-release "Android" build/android/blengame.apk 2>&1 | tail -30
           ls -lh build/android/
 
       - name: APK artifact yukle
