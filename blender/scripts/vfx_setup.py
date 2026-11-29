@@ -127,10 +127,19 @@ def add_sparks():
 
 
 def add_compositor_glare():
-    """Compositor'a Glare (parilti) dugumu ekler."""
+    """Compositor'a Glare (parilti) dugumu ekler. Blender 5.x uyumlu."""
     scene = bpy.context.scene
     scene.use_nodes = True
-    tree = scene.node_tree
+    # Blender 5.x: scene.compositing_node_group; eski: scene.node_tree
+    tree = getattr(scene, "compositing_node_group", None) or getattr(scene, "node_tree", None)
+    if tree is None:
+        # Blender 5.x headless'te agac otomatik olusmaz, elle olustur
+        try:
+            tree = bpy.data.node_groups.new("CompositorTree", "CompositorNodeTree")
+            scene.compositing_node_group = tree
+        except Exception as exc:
+            print(f"[vfx] compositor agaci olusturulamadi: {exc}")
+            return
     nodes = tree.nodes
     links = tree.links
     # Mevcut Render Layers / Viewer baglantisini koru, araya Glare koy
@@ -156,8 +165,15 @@ def add_compositor_glare():
 
 def enable_motion_blur():
     scene = bpy.context.scene
+    # Blender 5.x: scene.render.use_motion_blur; eski: scene.cycles.use_motion_blur
     try:
-        scene.cycles.use_motion_blur = True
+        if hasattr(scene.render, "use_motion_blur"):
+            scene.render.use_motion_blur = True
+        elif hasattr(scene.cycles, "use_motion_blur"):
+            scene.cycles.use_motion_blur = True
+        else:
+            print("[vfx] motion blur destegi yok, atlaniyor.")
+            return
         print("[vfx] Motion blur acildi.")
     except Exception as exc:
         print(f"[vfx] motion blur atlandi: {exc}")

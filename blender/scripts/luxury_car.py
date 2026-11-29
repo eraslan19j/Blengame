@@ -203,19 +203,20 @@ def link_object(obj):
 
 # ---------------------------------------------------------------- govde (bmesh loft)
 def ring_points(x):
-    """Bir X istasyonundaki kesit halkasi (y, z) noktalari - tam halka, 12 nokta."""
+    """Bir X istasyonundaki kesit halkasi (y, z) noktalari - tam halka, 12 nokta.
+    Duz ve keskin yuzeyler icin yanlar dikey, omuz cizgisi belirgin."""
     w = interp_ctrl(x, WIDTH_CTRL)
     top = interp_ctrl(x, TOP_CTRL)
     bottom = interp_ctrl(x, BOTTOM_CTRL)
-    mid = bottom + (top - bottom) * 0.52
+    mid = bottom + (top - bottom) * 0.55
     right = [
         (0.0, bottom),
-        (0.72 * w, bottom + 0.06),
-        (0.98 * w, bottom + 0.28),
+        (0.80 * w, bottom + 0.05),
+        (0.99 * w, bottom + 0.22),
         (1.00 * w, mid),
-        (0.90 * w, top - 0.10),
-        (0.48 * w, top),
-        (0.0, top + 0.02),
+        (0.97 * w, top - 0.06),
+        (0.62 * w, top),
+        (0.0, top + 0.01),
     ]
     left = [(-y, z) for (y, z) in reversed(right[1:-1])]
     return right + left
@@ -279,17 +280,18 @@ def build_body(paint_mat):
 
 
 def canopy_ring(x):
-    """Kabin cam kanopisi halkasi (ust kisim)."""
-    w = interp_ctrl(x, WIDTH_CTRL) * 0.82
+    """Kabin cam kanopisi halkasi (ust kisim). Govdeden hafif disari tasacak
+    sekilde genis tutulur ki cam gorunur olsun (serahane)."""
+    w = interp_ctrl(x, WIDTH_CTRL) * 1.01
     top = interp_ctrl(x, TOP_CTRL)
     bottom = interp_ctrl(x, BOTTOM_CTRL)
-    base = bottom + (top - bottom) * 0.60
+    base = bottom + (top - bottom) * 0.58
     right = [
         (0.0, base),
-        (0.85 * w, base + 0.04),
-        (0.80 * w, top - 0.08),
-        (0.40 * w, top),
-        (0.0, top + 0.02),
+        (0.88 * w, base + 0.03),
+        (0.84 * w, top - 0.05),
+        (0.45 * w, top + 0.01),
+        (0.0, top + 0.04),
     ]
     left = [(-y, z) for (y, z) in reversed(right[1:-1])]
     return right + left
@@ -313,7 +315,7 @@ def build_wheel(name, location, tire_mat, chrome_mat, dark_mat):
     parts = []
     # Lastik: torus (eksen Y olacak sekilde X etrafinda 90 derece)
     bpy.ops.mesh.primitive_torus_add(
-        major_radius=WHEEL_RADIUS - 0.09, minor_radius=0.09,
+        major_radius=WHEEL_RADIUS - 0.10, minor_radius=0.10,
         major_segments=32, minor_segments=16,
         location=location, rotation=(math.pi / 2, 0, 0))
     tire = bpy.context.active_object
@@ -418,14 +420,14 @@ def build_grille(chrome_mat, dark_mat):
 
 def build_headlights(chrome_mat, lens_mat):
     parts = []
-    for side, sy in (("L", 0.62), ("R", -0.62)):
-        parts.append(add_sphere(f"HeadlightHousing{side}", (2.42, sy, 0.90),
-                                0.16, chrome_mat, scale=(1.4, 1.1, 0.55)))
-        parts.append(add_sphere(f"HeadlightLens{side}", (2.50, sy, 0.90),
-                                0.13, lens_mat, scale=(1.2, 1.0, 0.5)))
+    for side, sy in (("L", 0.58), ("R", -0.58)):
+        parts.append(add_sphere(f"HeadlightHousing{side}", (2.52, sy, 0.82),
+                                0.14, chrome_mat, scale=(1.3, 1.0, 0.5)))
+        parts.append(add_sphere(f"HeadlightLens{side}", (2.60, sy, 0.82),
+                                0.11, lens_mat, scale=(1.1, 0.9, 0.45)))
         bpy.ops.mesh.primitive_torus_add(
-            major_radius=0.11, minor_radius=0.015, major_segments=24, minor_segments=8,
-            location=(2.52, sy, 0.90), rotation=(0, math.pi / 2, 0))
+            major_radius=0.09, minor_radius=0.012, major_segments=24, minor_segments=8,
+            location=(2.62, sy, 0.82), rotation=(0, math.pi / 2, 0))
         ring = bpy.context.active_object
         ring.name = f"HeadlightRing{side}"
         finish_object(ring, chrome_mat, smooth=True)
