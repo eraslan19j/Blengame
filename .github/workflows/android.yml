@@ -48,11 +48,11 @@ jobs:
           bash tools/install_godot.sh --templates
           godot --version
 
-      - name: Debug keystore uret
+      # This public key is for test builds only. Never use it for a production release.
+      - name: Sabit test imzasini hazirla
         run: |
-          keytool -genkeypair -v -keystore debug.keystore -alias androiddebugkey \
-            -keypass android -storepass android -keyalg RSA -keysize 2048 \
-            -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          keytool -list -keystore tools/android/debug.keystore -storepass android -alias androiddebugkey
+          cp tools/android/debug.keystore debug.keystore
           mkdir -p ~/.android
           cp debug.keystore ~/.android/debug.keystore
 
