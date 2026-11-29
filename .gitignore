@@ -1,0 +1,39 @@
+# --- Genel ---
+.DS_Store
+Thumbs.db
+*.tmp
+*.log
+
+# --- Blender ---
+blender/assets/*.glb
+blender/assets/*.gltf
+blender/assets/*.blend1
+blender/assets/*.blend2
+*.blend1
+*.blend2
+
+# --- Godot ---
+game/.godot/
+game/*.translation
+game/addons/godot-git-plugin/
+*.import
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# --- Kurulum cikti ---
+tools/bin/
+tools/downloads/
+*.tar.xz
+*.zip
+*.tpz
+*.dmg
+
+# --- Editor ---
+.vscode/
+.idea/
+*.swp

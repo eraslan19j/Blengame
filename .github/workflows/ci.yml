@@ -1,0 +1,55 @@
+name: CI - Blender + Godot dogrulama
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Shell syntax kontrolu
+        run: |
+          bash -n tools/install_blender.sh
+          bash -n tools/install_godot.sh
+          bash -n tools/install_all.sh
+          bash -n tools/verify_install.sh
+          bash -n tools/export_assets.sh
+          bash -n tools/install_vfx.sh
+      - name: Python compile + testler
+        run: |
+          python -m py_compile blender/scripts/*.py
+          pip install pytest
+          python -m pytest tests/ -v
+
+  blender-godot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Blender 5.3.0 kur
+        run: bash tools/install_blender.sh
+      - name: Godot 4.7.2 kur
+        run: bash tools/install_godot.sh
+      - name: Dogrulama
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          bash tools/verify_install.sh
+      - name: Blender headless asset uretimi
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          blender --background --python blender/scripts/check_blender.py
+          bash tools/export_assets.sh
+          ls -lh game/assets/
+      - name: Luks GT + VFX headless testi
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          blender --background --python blender/scripts/luxury_car.py --python blender/scripts/vfx_setup.py
+          ls -lh blender/assets/ game/assets/
+      - name: Godot headless import
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          godot --headless --path game --import
