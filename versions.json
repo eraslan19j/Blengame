@@ -1,0 +1,35 @@
+{
+  "blender": {
+    "version": "5.3.0",
+    "tag": "v5.3.0",
+    "repo": "https://github.com/blender/blender",
+    "download_base": "https://download.blender.org/release/Blender5.3",
+    "files": {
+      "linux_x64": "blender-5.3.0-linux-x64.tar.xz",
+      "windows_x64": "blender-5.3.0-windows-x64.zip",
+      "macos_arm64": "blender-5.3.0-macos-arm64.dmg",
+      "macos_x64": "blender-5.3.0-macos-x64.dmg"
+    },
+    "verified_at": "2026-11-29",
+    "verified_via": "git ls-remote --tags https://github.com/blender/blender.git v5.3.0 -> 02f0899d78e374b63e7181d9061e1f7ab03419cc"
+  },
+  "godot": {
+    "version": "4.7.2",
+    "tag": "4.7.2-stable",
+    "repo": "https://github.com/godotengine/godot",
+    "download_base": "https://github.com/godotengine/godot/releases/download/4.7.2-stable",
+    "files": {
+      "linux_x64": "Godot_v4.7.2-stable_linux.x86_64.zip",
+      "windows_x64": "Godot_v4.7.2-stable_win64.exe.zip",
+      "macos_universal": "Godot_v4.7.2-stable_macos.universal.zip",
+      "export_templates": "Godot_v4.7.2-stable_export_templates.tpz"
+    },
+    "verified_at": "2026-11-29",
+    "verified_via": "GET https://api.github.com/repos/godotengine/godot/releases/latest -> tag_name=4.7.2-stable (2026-08-18)"
+  },
+  "languages": {
+    "gdscript": "Godot 4.7 varsayilan (game/scripts/*.gd)",
+    "python": "3.11+ (Blender ic Python + pipeline araclari, blender/scripts/*.py)",
+    "csharp": "opsiyonel, .NET 8 (Godot Mono surumu gerekirse, su an kapali)"
+  }
+}

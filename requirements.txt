@@ -1,0 +1,5 @@
+# Pipeline araclari icin (Blender/Godot binary'leri icin degil, onlar tools/ ile kurulur)
+# Testler icin:
+pytest>=8.0
+# glTF dogrulama icin (opsiyonel):
+# pygltflib>=1.16

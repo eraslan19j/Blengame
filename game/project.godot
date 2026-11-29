@@ -1,0 +1,36 @@
+; Engine configuration file.
+; Godot 4.7.2-stable - Blengame 3D starter projesi
+; Blender 5.3.0 ile uretilen .glb asset'ler game/assets/ altindan import edilir.
+
+config_version=5
+
+[application]
+
+config/name="Blengame"
+config/description="Blender 5.3.0 + Godot 4.7.2 ile 3D oyun - starter sahne (platform, oyuncu, coin)."
+run/main_scene="res://scenes/main.tscn"
+config/features=PackedStringArray("4.7", "Forward Plus")
+config/icon="res://icon.svg"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=true
+
+[physics]
+
+3d/run_on_separate_thread=true
+common/physics_ticks_per_second=60
+
+[rendering]
+
+renderer/rendering_method="forward_plus"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
+environment/defaults/default_clear_color=Color(0.1, 0.12, 0.18, 1)
