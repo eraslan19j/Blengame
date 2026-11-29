@@ -1,9 +1,9 @@
 [gd_scene load_steps=8 format=3 uid="uid://blengame_car"]
 
 [ext_resource type="Script" path="res://scripts/car_controller.gd" id="1_car"]
-
-[sub_resource type="BoxMesh" id="BoxMesh_body"]
-size = Vector3(5.3, 0.9, 2.0)
+[ext_resource type="Script" path="res://scripts/camera_rig.gd" id="2_rig"]
+[ext_resource type="Script" path="res://scripts/hud.gd" id="3_hud"]
+[ext_resource type="PackedScene" path="res://assets/luxury_gt.glb" id="4_model"]
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_wheel"]
 top_radius = 0.36
@@ -32,34 +32,62 @@ scale_max = 0.15
 [node name="Car" type="Node3D"]
 script = ExtResource("1_car")
 
-[node name="Body" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
-mesh = SubResource("BoxMesh_body")
+[node name="Model" type="Node3D" parent="."]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
 
-[node name="WheelFL" type="MeshInstance3D" parent="."]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 1.6, 0.36, 0.82)
+[node name="LuxuryGT" parent="Model" instance=ExtResource("4_model")]
+
+[node name="WheelFL_Pivot" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.82, 0.36, -1.6)
+
+[node name="Spinner" type="Node3D" parent="WheelFL_Pivot"]
+
+[node name="Mesh" type="MeshInstance3D" parent="WheelFL_Pivot/Spinner"]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0, 0, 0)
 mesh = SubResource("CylinderMesh_wheel")
 
-[node name="WheelFR" type="MeshInstance3D" parent="."]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 1.6, 0.36, -0.82)
+[node name="WheelFR_Pivot" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.82, 0.36, -1.6)
+
+[node name="Spinner" type="Node3D" parent="WheelFR_Pivot"]
+
+[node name="Mesh" type="MeshInstance3D" parent="WheelFR_Pivot/Spinner"]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0, 0, 0)
 mesh = SubResource("CylinderMesh_wheel")
 
-[node name="WheelRL" type="MeshInstance3D" parent="."]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -1.6, 0.36, 0.82)
+[node name="WheelRL_Pivot" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.82, 0.36, 1.6)
+
+[node name="Spinner" type="Node3D" parent="WheelRL_Pivot"]
+
+[node name="Mesh" type="MeshInstance3D" parent="WheelRL_Pivot/Spinner"]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0, 0, 0)
 mesh = SubResource("CylinderMesh_wheel")
 
-[node name="WheelRR" type="MeshInstance3D" parent="."]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -1.6, 0.36, -0.82)
+[node name="WheelRR_Pivot" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.82, 0.36, 1.6)
+
+[node name="Spinner" type="Node3D" parent="WheelRR_Pivot"]
+
+[node name="Mesh" type="MeshInstance3D" parent="WheelRR_Pivot/Spinner"]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0, 0, 0)
 mesh = SubResource("CylinderMesh_wheel")
+
+[node name="CameraRig" type="Node3D" parent="."]
+script = ExtResource("2_rig")
+
+[node name="Camera3D" type="Camera3D" parent="CameraRig"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, 6)
+fov = 60.0
 
 [node name="HeadlightL" type="SpotLight3D" parent="."]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 2.5, 0.9, 0.62)
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -0.58, 0.9, -2.5)
 light_energy = 2.0
 spot_range = 20.0
 spot_angle = 25.0
 
 [node name="HeadlightR" type="SpotLight3D" parent="."]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 2.5, 0.9, -0.62)
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0.58, 0.9, -2.5)
 light_energy = 2.0
 spot_range = 20.0
 spot_angle = 25.0
@@ -67,7 +95,7 @@ spot_angle = 25.0
 [node name="VFX" type="Node3D" parent="."]
 
 [node name="DriftSmoke" type="GPUParticles3D" parent="VFX"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 0.2, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 1.6)
 amount = 64
 lifetime = 1.2
 process_material = SubResource("Particle_drift")
@@ -79,3 +107,131 @@ amount = 128
 lifetime = 0.6
 process_material = SubResource("Particle_speed")
 emitting = false
+
+[node name="HUD" type="CanvasLayer" parent="."]
+script = ExtResource("3_hud")
+
+[node name="TopLeft" type="VBoxContainer" parent="HUD"]
+offset_left = 16.0
+offset_top = 16.0
+offset_right = 220.0
+offset_bottom = 110.0
+
+[node name="SpeedLabel" type="Label" parent="HUD/TopLeft"]
+text = "0 km/h"
+theme_override_font_sizes/font_size = 32
+
+[node name="GearLabel" type="Label" parent="HUD/TopLeft"]
+text = "D"
+theme_override_font_sizes/font_size = 24
+
+[node name="TopRight" type="HBoxContainer" parent="HUD"]
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -260.0
+offset_top = 16.0
+offset_right = -16.0
+offset_bottom = 64.0
+theme_override_constants/separation = 8
+
+[node name="CameraButton" type="Button" parent="HUD/TopRight"]
+custom_minimum_size = Vector2(72, 48)
+text = "Kamera"
+
+[node name="ResetButton" type="Button" parent="HUD/TopRight"]
+custom_minimum_size = Vector2(72, 48)
+text = "Sıfırla"
+
+[node name="SettingsButton" type="Button" parent="HUD/TopRight"]
+custom_minimum_size = Vector2(72, 48)
+text = "Ayarlar"
+
+[node name="BottomLeft" type="HBoxContainer" parent="HUD"]
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = -96.0
+offset_right = 200.0
+offset_bottom = -16.0
+theme_override_constants/separation = 12
+
+[node name="LeftButton" type="Button" parent="HUD/BottomLeft"]
+custom_minimum_size = Vector2(80, 80)
+text = "◀"
+
+[node name="RightButton" type="Button" parent="HUD/BottomLeft"]
+custom_minimum_size = Vector2(80, 80)
+text = "▶"
+
+[node name="BottomRight" type="HBoxContainer" parent="HUD"]
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -260.0
+offset_top = -96.0
+offset_right = -16.0
+offset_bottom = -16.0
+theme_override_constants/separation = 12
+
+[node name="BrakeButton" type="Button" parent="HUD/BottomRight"]
+custom_minimum_size = Vector2(80, 80)
+text = "FREN"
+
+[node name="GasButton" type="Button" parent="HUD/BottomRight"]
+custom_minimum_size = Vector2(80, 80)
+text = "GAZ"
+
+[node name="SettingsPanel" type="PanelContainer" parent="HUD"]
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -200.0
+offset_top = -160.0
+offset_right = 200.0
+offset_bottom = 160.0
+
+[node name="VBox" type="VBoxContainer" parent="HUD/SettingsPanel"]
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="HUD/SettingsPanel/VBox"]
+text = "Ayarlar"
+theme_override_font_sizes/font_size = 24
+
+[node name="FOVRow" type="HBoxContainer" parent="HUD/SettingsPanel/VBox"]
+
+[node name="FOVLabel" type="Label" parent="HUD/SettingsPanel/VBox/FOVRow"]
+custom_minimum_size = Vector2(120, 0)
+text = "Kamera FOV"
+
+[node name="FOVSlider" type="HSlider" parent="HUD/SettingsPanel/VBox/FOVRow"]
+custom_minimum_size = Vector2(200, 0)
+min_value = 40.0
+max_value = 90.0
+value = 60.0
+
+[node name="SensRow" type="HBoxContainer" parent="HUD/SettingsPanel/VBox"]
+
+[node name="SensLabel" type="Label" parent="HUD/SettingsPanel/VBox/SensRow"]
+custom_minimum_size = Vector2(120, 0)
+text = "Direksiyon"
+
+[node name="SensSlider" type="HSlider" parent="HUD/SettingsPanel/VBox/SensRow"]
+custom_minimum_size = Vector2(200, 0)
+min_value = 0.3
+max_value = 2.0
+step = 0.1
+value = 1.0
+
+[node name="SoundRow" type="HBoxContainer" parent="HUD/SettingsPanel/VBox"]
+
+[node name="SoundLabel" type="Label" parent="HUD/SettingsPanel/VBox/SoundRow"]
+custom_minimum_size = Vector2(120, 0)
+text = "Ses"
+
+[node name="SoundCheck" type="CheckBox" parent="HUD/SettingsPanel/VBox/SoundRow"]
+button_pressed = true
+
+[node name="CloseButton" type="Button" parent="HUD/SettingsPanel/VBox"]
+text = "Kapat"

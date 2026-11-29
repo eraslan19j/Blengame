@@ -1,0 +1,60 @@
+name: Android APK uretimi
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Java kur
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Android SDK kur
+        uses: android-actions/setup-android@v3
+
+      - name: Godot 4.7.2 + template kur
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          bash tools/install_godot.sh --templates
+          godot --version
+
+      - name: Debug keystore uret
+        run: |
+          keytool -genkeypair -v -keystore debug.keystore -alias androiddebugkey \
+            -keypass android -storepass android -keyalg RSA -keysize 2048 \
+            -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          mkdir -p ~/.android
+          cp debug.keystore ~/.android/debug.keystore
+
+      - name: APK export et
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          mkdir -p build/android
+          godot --headless --path game --export-release "Android" build/android/blengame.apk
+          ls -lh build/android/
+
+      - name: APK artifact yukle
+        uses: actions/upload-artifact@v4
+        with:
+          name: blengame-apk
+          path: build/android/blengame.apk
+
+      - name: GitHub Release olustur (sadece main)
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-${{ github.sha }}
+          name: Blengame APK (${{ github.sha }})
+          files: build/android/blengame.apk
+          prerelease: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
