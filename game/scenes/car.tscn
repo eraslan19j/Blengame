@@ -5,11 +5,7 @@
 [ext_resource type="Script" path="res://scripts/hud.gd" id="3_hud"]
 [ext_resource type="PackedScene" path="res://assets/luxury_gt.glb" id="4_model"]
 
-[sub_resource type="CylinderMesh" id="CylinderMesh_wheel"]
-top_radius = 0.36
-bottom_radius = 0.36
-height = 0.28
-radial_segments = 24
+[ext_resource type="PackedScene" path="res://assets/luxury_wheel.glb" id="5_wheel"]
 
 [sub_resource type="ParticleProcessMaterial" id="Particle_drift"]
 direction = Vector3(0, 1, 0)
@@ -42,36 +38,32 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.82, 0.36, -1.6)
 
 [node name="Spinner" type="Node3D" parent="WheelFL_Pivot"]
 
-[node name="Mesh" type="MeshInstance3D" parent="WheelFL_Pivot/Spinner"]
-transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0, 0, 0)
-mesh = SubResource("CylinderMesh_wheel")
+[node name="WheelModel" parent="WheelFL_Pivot/Spinner" instance=ExtResource("5_wheel")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
 
 [node name="WheelFR_Pivot" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.82, 0.36, -1.6)
 
 [node name="Spinner" type="Node3D" parent="WheelFR_Pivot"]
 
-[node name="Mesh" type="MeshInstance3D" parent="WheelFR_Pivot/Spinner"]
-transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0, 0, 0)
-mesh = SubResource("CylinderMesh_wheel")
+[node name="WheelModel" parent="WheelFR_Pivot/Spinner" instance=ExtResource("5_wheel")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
 
 [node name="WheelRL_Pivot" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.82, 0.36, 1.6)
 
 [node name="Spinner" type="Node3D" parent="WheelRL_Pivot"]
 
-[node name="Mesh" type="MeshInstance3D" parent="WheelRL_Pivot/Spinner"]
-transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0, 0, 0)
-mesh = SubResource("CylinderMesh_wheel")
+[node name="WheelModel" parent="WheelRL_Pivot/Spinner" instance=ExtResource("5_wheel")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
 
 [node name="WheelRR_Pivot" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.82, 0.36, 1.6)
 
 [node name="Spinner" type="Node3D" parent="WheelRR_Pivot"]
 
-[node name="Mesh" type="MeshInstance3D" parent="WheelRR_Pivot/Spinner"]
-transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0, 0, 0)
-mesh = SubResource("CylinderMesh_wheel")
+[node name="WheelModel" parent="WheelRR_Pivot/Spinner" instance=ExtResource("5_wheel")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
 
 [node name="CameraRig" type="Node3D" parent="."]
 script = ExtResource("2_rig")

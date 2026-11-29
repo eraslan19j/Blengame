@@ -30,3 +30,15 @@ Ayarlar `user://settings.cfg` altına kaydedilir.
 - Android preset: `game/export_presets.cfg` (paket `com.blengame.game`, yatay ekran, arm64).
 - CI: `.github/workflows/android.yml` — her main push'unda APK üretir, artifact + GitHub Release (prerelease) olarak yayınlar.
 - İmza: CI'da debug keystore kullanılır. Play Store için gerçek keystore gerekir (sonra eklenecek).
+
+## Kamera ve sürüş
+
+Boş ekran alanında parmağınızı sürükleyerek kamerayı aracın etrafında 360°
+döndürebilirsiniz; masaüstünde boş alanda sol fare tuşuyla sürükleyin. Kamera
+modunu değiştirmek bakış açısını sıfırlar. Gaz ve direksiyon aynı anda farklı
+parmaklarla kullanılabilir. FOV ayarı kamera modlarına uygulanır.
+
+Tekerlekler Blender'da üretilen jant, lastik ve bijon geometrisini kullanır.
+Blender dosyasında dönüş önizlemesi vardır; oyunda dönüş hıza ve yönü direksiyon
+girdisine göre gerçek zamanlı hesaplanır. Sürüş, CarX Street'ten esinlenmiş basit
+bir arcade prototipidir; aynı fizik motoru veya tam araç simülasyonu değildir.

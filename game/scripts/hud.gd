@@ -14,18 +14,55 @@ const SETTINGS_PATH := "user://settings.cfg"
 @onready var camera: Camera3D = null
 
 var car: Node3D = null
+var drive_touches: Dictionary = {}
+var mouse_buttons := {"gas": false, "brake": false, "left": false, "right": false}
+
+func is_control_at(pos: Vector2) -> bool:
+	if settings_panel.visible:
+		return true
+	for control in [$BottomRight/GasButton, $BottomRight/BrakeButton, $BottomLeft/LeftButton, $BottomLeft/RightButton, $TopRight/CameraButton, $TopRight/ResetButton, $TopRight/SettingsButton]:
+		if control.get_global_rect().has_point(pos):
+			return true
+	return false
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		if event.pressed and not settings_panel.visible:
+			var controls := {"gas": $BottomRight/GasButton, "brake": $BottomRight/BrakeButton, "left": $BottomLeft/LeftButton, "right": $BottomLeft/RightButton}
+			for key in controls:
+				if controls[key].get_global_rect().has_point(event.position):
+					drive_touches[event.index] = key
+					break
+		elif not event.pressed:
+			drive_touches.erase(event.index)
+		_apply_drive_input()
+
+func _set_mouse_button(name: String, down: bool) -> void:
+	# Emulated touch mouse events are already covered by indexed screen touches.
+	if not DisplayServer.is_touchscreen_available():
+		mouse_buttons[name] = down
+		_apply_drive_input()
+
+func _apply_drive_input() -> void:
+	if not car:
+		return
+	var active := drive_touches.values()
+	car.touch_gas = mouse_buttons["gas"] or active.has("gas")
+	car.touch_brake = mouse_buttons["brake"] or active.has("brake")
+	car.touch_left = mouse_buttons["left"] or active.has("left")
+	car.touch_right = mouse_buttons["right"] or active.has("right")
 
 func _ready() -> void:
 	car = get_parent()
 	# Buton baglantilari (dokunmatik: basili tut)
-	$BottomRight/GasButton.button_down.connect(func() -> void: car.touch_gas = true)
-	$BottomRight/GasButton.button_up.connect(func() -> void: car.touch_gas = false)
-	$BottomRight/BrakeButton.button_down.connect(func() -> void: car.touch_brake = true)
-	$BottomRight/BrakeButton.button_up.connect(func() -> void: car.touch_brake = false)
-	$BottomLeft/LeftButton.button_down.connect(func() -> void: car.touch_left = true)
-	$BottomLeft/LeftButton.button_up.connect(func() -> void: car.touch_left = false)
-	$BottomLeft/RightButton.button_down.connect(func() -> void: car.touch_right = true)
-	$BottomLeft/RightButton.button_up.connect(func() -> void: car.touch_right = false)
+	$BottomRight/GasButton.button_down.connect(func() -> void: _set_mouse_button("gas", true))
+	$BottomRight/GasButton.button_up.connect(func() -> void: _set_mouse_button("gas", false))
+	$BottomRight/BrakeButton.button_down.connect(func() -> void: _set_mouse_button("brake", true))
+	$BottomRight/BrakeButton.button_up.connect(func() -> void: _set_mouse_button("brake", false))
+	$BottomLeft/LeftButton.button_down.connect(func() -> void: _set_mouse_button("left", true))
+	$BottomLeft/LeftButton.button_up.connect(func() -> void: _set_mouse_button("left", false))
+	$BottomLeft/RightButton.button_down.connect(func() -> void: _set_mouse_button("right", true))
+	$BottomLeft/RightButton.button_up.connect(func() -> void: _set_mouse_button("right", false))
 	$TopRight/CameraButton.pressed.connect(func() -> void: car.cycle_camera())
 	$TopRight/ResetButton.pressed.connect(func() -> void: car.reset_car())
 	$TopRight/SettingsButton.pressed.connect(func() -> void: settings_panel.visible = not settings_panel.visible)
@@ -43,9 +80,9 @@ func _process(_delta: float) -> void:
 		gear_label.text = "D" if car.speed >= 0.0 else "R"
 
 func _on_fov_changed(value: float) -> void:
-	var rig := car.get_node_or_null("CameraRig/Camera3D") if car else null
+	var rig := car.get_node_or_null("CameraRig") if car else null
 	if rig:
-		rig.fov = value
+		rig.base_fov = value
 	_save_settings()
 
 func _on_sens_changed(value: float) -> void:
@@ -53,7 +90,8 @@ func _on_sens_changed(value: float) -> void:
 		car.steer_sensitivity = value
 	_save_settings()
 
-func _on_sound_toggled(_pressed: bool) -> void:
+func _on_sound_toggled(pressed: bool) -> void:
+	AudioServer.set_bus_mute(0, not pressed)
 	_save_settings()
 
 func _save_settings() -> void:
@@ -67,6 +105,7 @@ func _save_settings() -> void:
 func _load_settings() -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load(SETTINGS_PATH) != OK:
+		_on_fov_changed(fov_slider.value)
 		return
 	fov_slider.value = float(cfg.get_value("video", "fov", 60.0))
 	sens_slider.value = float(cfg.get_value("gameplay", "sensitivity", 1.0))
@@ -77,3 +116,5 @@ func _load_settings() -> void:
 		var rig := car.get_node_or_null("CameraRig")
 		if rig and rig.has_method("set_mode"):
 			rig.set_mode(car.camera_mode)
+			rig.base_fov = fov_slider.value
+	AudioServer.set_bus_mute(0, not sound_check.button_pressed)
