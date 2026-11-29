@@ -680,7 +680,24 @@ def build_car():
     build_engine(engine_mat, titanium, chrome)
     for (sx, sy), wname in (((WHEEL_X, WHEEL_Y), "WheelFL"), ((WHEEL_X, -WHEEL_Y), "WheelFR"),
                             ((-WHEEL_X, WHEEL_Y), "WheelRL"), ((-WHEEL_X, -WHEEL_Y), "WheelRR")):
-        build_wheel(wname, (sx, sy, WHEEL_RADIUS), tire, chrome, titanium)
+        location = (sx, sy, WHEEL_RADIUS)
+        parts = build_wheel(wname, location, tire, chrome, titanium)
+        # Preview loop in Blender; Godot drives the same axes from actual speed.
+        pivot = bpy.data.objects.new(wname + "_SpinPivot", None)
+        bpy.context.collection.objects.link(pivot)
+        pivot.location = location
+        # Resolve the pivot's world matrix before preserving each part's transform.
+        bpy.context.view_layer.update()
+        for part in parts:
+            world = part.matrix_world.copy()
+            part.parent = pivot
+            part.matrix_world = world
+        pivot.rotation_mode = "XYZ"
+        pivot.rotation_euler.y = 0.0
+        pivot.keyframe_insert(data_path="rotation_euler", index=1, frame=1)
+        pivot.rotation_euler.y = 2.0 * math.pi
+        pivot.keyframe_insert(data_path="rotation_euler", index=1, frame=25)
+        pivot.rotation_euler.y = 0.0
     build_grille(chrome, titanium)
     build_headlights(chrome, headlight)
     build_taillights(chrome, tail)
@@ -709,6 +726,22 @@ def export_glb(filepath):
     print(f"[luxury_car] glTF export: {filepath}")
 
 
+
+def export_wheel_glb(filepath):
+    """Export a reusable detailed wheel centred on its axle (Blender Y)."""
+    parts = build_wheel("WheelAsset", (0, 0, 0),
+                        bpy.data.materials["Tire"], bpy.data.materials["Chrome"],
+                        bpy.data.materials["DarkTitanium"])
+    bpy.ops.object.select_all(action="DESELECT")
+    for obj in parts:
+        obj.select_set(True)
+    bpy.ops.export_scene.gltf(filepath=filepath, export_format="GLB",
+                              use_selection=True, export_apply=True, export_yup=True,
+                              export_animations=False)
+    for obj in parts:
+        bpy.data.objects.remove(obj, do_unlink=True)
+
+
 def main():
     argv = sys.argv
     args = argv[argv.index("--") + 1:] if "--" in argv else []
@@ -735,10 +768,13 @@ def main():
     if not opts.no_export:
         glb_path = os.path.join(out_dir, "luxury_gt.glb")
         export_glb(glb_path)
+        wheel_path = os.path.join(out_dir, "luxury_wheel.glb")
+        export_wheel_glb(wheel_path)
         # Godot tarafina kopyala
         game_dir = os.path.join(root, "game", "assets")
         os.makedirs(game_dir, exist_ok=True)
         shutil.copy2(glb_path, os.path.join(game_dir, "luxury_gt.glb"))
+        shutil.copy2(wheel_path, os.path.join(game_dir, "luxury_wheel.glb"))
         print("[luxury_car] Godot assets kopyalandi.")
 
     if opts.render:

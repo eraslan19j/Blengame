@@ -19,6 +19,7 @@ var speed: float = 0.0
 var velocity_y: float = 0.0
 var drifting: bool = false
 var steer_angle: float = 0.0
+var horizontal_velocity := Vector3.ZERO
 var camera_mode: int = 0  # 0 yakin, 1 uzak, 2 kaput, 3 ust
 var steer_sensitivity: float = 1.0
 
@@ -27,6 +28,8 @@ var touch_gas: bool = false
 var touch_brake: bool = false
 var touch_left: bool = false
 var touch_right: bool = false
+var touch_handbrake: bool = false
+var touch_boost: bool = false
 
 @onready var wheel_fl_pivot: Node3D = $WheelFL_Pivot
 @onready var wheel_fr_pivot: Node3D = $WheelFR_Pivot
@@ -59,6 +62,8 @@ func cycle_camera() -> void:
 func reset_car() -> void:
 	speed = 0.0
 	velocity_y = 0.0
+	horizontal_velocity = Vector3.ZERO
+	steer_angle = 0.0
 	global_position = Vector3(0, 0, 0)
 	rotation = Vector3.ZERO
 
@@ -68,8 +73,8 @@ func _physics_process(delta: float) -> void:
 	var brake := Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN) or touch_brake
 	var left := Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT) or touch_left
 	var right := Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT) or touch_right
-	var boosting := Input.is_key_pressed(KEY_SHIFT)
-	var handbrake := Input.is_key_pressed(KEY_SPACE)
+	var boosting := Input.is_key_pressed(KEY_SHIFT) or touch_boost
+	var handbrake := Input.is_key_pressed(KEY_SPACE) or touch_handbrake
 
 	var throttle := (1.0 if gas else 0.0) - (1.0 if brake else 0.0)
 	var steer := (1.0 if left else 0.0) - (1.0 if right else 0.0)
@@ -90,8 +95,8 @@ func _physics_process(delta: float) -> void:
 	# --- Direksiyon: govde + on tekerlek acisi ---
 	var speed_factor := clampf(absf(speed) / MAX_SPEED, 0.0, 1.0)
 	var turn := TURN_SPEED * (1.6 if drifting else 1.0) * steer_sensitivity
-	rotation.y -= steer * turn * delta * speed_factor * signf(speed if speed != 0.0 else 1.0)
-	steer_angle = lerpf(steer_angle, steer * MAX_STEER, 10.0 * delta)
+	rotation.y += steer * turn * delta * speed_factor * signf(speed if speed != 0.0 else 1.0)
+	steer_angle = lerpf(steer_angle, steer * MAX_STEER * clampf(steer_sensitivity, 0.3, 2.0), 1.0 - exp(-10.0 * delta))
 	wheel_fl_pivot.rotation.y = steer_angle
 	wheel_fr_pivot.rotation.y = steer_angle
 
@@ -104,7 +109,11 @@ func _physics_process(delta: float) -> void:
 
 	# --- Ileri hareket + yer cekimi ---
 	var forward := -global_transform.basis.z
-	global_position += forward * speed * delta
+	var target_velocity := forward * speed
+	# Handbrake reduces lateral grip: the body turns faster than its travel direction.
+	var grip := 2.0 if drifting else 12.0
+	horizontal_velocity = horizontal_velocity.lerp(target_velocity, 1.0 - exp(-grip * delta))
+	global_position += horizontal_velocity * delta
 	if global_position.y > 0.01:
 		velocity_y -= GRAVITY * delta
 		global_position.y = maxf(global_position.y + velocity_y * delta, 0.0)

@@ -53,3 +53,7 @@ jobs:
         run: |
           export PATH="$HOME/.local/bin:$PATH"
           godot --headless --path game --import
+      - name: Surus kontrolleri smoke testi
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          godot --headless --path game --script res://tests/driving_smoke.gd
