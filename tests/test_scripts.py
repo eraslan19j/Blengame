@@ -80,3 +80,37 @@ def test_vfx_scripts():
     car_tscn = (ROOT / "game" / "scenes" / "car.tscn").read_text()
     assert "GPUParticles3D" in car_tscn
     assert "SpotLight3D" in car_tscn
+
+
+def test_engine_and_wheels():
+    """Motor + hareketli tekerlekler: Blender motor blogu, Godot tekerlek animasyonu."""
+    car_py = (ROOT / "blender" / "scripts" / "luxury_car.py").read_text()
+    assert "build_engine" in car_py
+    assert "build_hood" in car_py
+    assert "EngineBlock" in car_py
+    assert "WheelFL" in car_py
+    ctrl = (ROOT / "game" / "scripts" / "car_controller.gd").read_text()
+    assert "wheel_fl_spin" in ctrl
+    assert "steer_angle" in ctrl
+    assert "cycle_camera" in ctrl
+    car_tscn = (ROOT / "game" / "scenes" / "car.tscn").read_text()
+    assert "WheelFL_Pivot" in car_tscn
+    assert "Spinner" in car_tscn
+    assert "CameraRig" in car_tscn
+    assert "luxury_gt.glb" in car_tscn
+
+
+def test_carx_ui_and_apk():
+    """CarX tarzi HUD/ayarlar + Android APK altyapisi."""
+    for name in ["game/scripts/hud.gd", "game/scripts/camera_rig.gd",
+                 "docs/CARX.md", ".github/workflows/android.yml"]:
+        assert (ROOT / name).exists(), f"eksik: {name}"
+    hud = (ROOT / "game" / "scripts" / "hud.gd").read_text()
+    assert "settings.cfg" in hud
+    assert "touch_gas" in hud
+    presets = (ROOT / "game" / "export_presets.cfg").read_text()
+    assert "Android" in presets
+    assert "com.blengame.game" in presets
+    wf = (ROOT / ".github" / "workflows" / "android.yml").read_text()
+    assert "export-release" in wf
+    assert "blengame.apk" in wf

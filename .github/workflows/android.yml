@@ -1,0 +1,76 @@
+name: Android APK uretimi
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Java kur
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Android SDK kontrol/kurulum (runner'da hazir gelir)
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
+          ls "$ANDROID_HOME" 2>/dev/null || ls /usr/local/lib/android/sdk 2>/dev/null || echo "SDK yok, sdkmanager ile kurulacak"
+          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          export ANDROID_SDK_ROOT="$ANDROID_HOME"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ -x "$SDKMANAGER" ]; then
+            yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+            "$SDKMANAGER" "platform-tools" "platforms;android-34" "platforms;android-35" "build-tools;34.0.0" "build-tools;35.0.0" || true
+          fi
+          ls "$ANDROID_HOME"
+          ls "$ANDROID_HOME/build-tools" 2>/dev/null || true
+
+      - name: Godot 4.7.2 + template kur
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          bash tools/install_godot.sh --templates
+          godot --version
+
+      - name: Debug keystore uret
+        run: |
+          keytool -genkeypair -v -keystore debug.keystore -alias androiddebugkey \
+            -keypass android -storepass android -keyalg RSA -keysize 2048 \
+            -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          mkdir -p ~/.android
+          cp debug.keystore ~/.android/debug.keystore
+
+      - name: APK export et
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          mkdir -p build/android
+          cp debug.keystore game/debug.keystore 2>/dev/null || true
+          godot --headless --path game --import 2>&1 | tail -5 || true
+          godot --headless --path game --export-release "Android" build/android/blengame.apk 2>&1 | tail -30
+          ls -lh build/android/
+
+      - name: APK artifact yukle
+        uses: actions/upload-artifact@v4
+        with:
+          name: blengame-apk
+          path: build/android/blengame.apk
+
+      - name: GitHub Release olustur (sadece main)
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-${{ github.sha }}
+          name: Blengame APK (${{ github.sha }})
+          files: build/android/blengame.apk
+          prerelease: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

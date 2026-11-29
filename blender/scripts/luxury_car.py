@@ -202,11 +202,20 @@ def link_object(obj):
 
 
 # ---------------------------------------------------------------- govde (bmesh loft)
+def bay_depression(x):
+    """Motor yuvasi girintisi: x 1.25..2.45 arasi tavani alcaltir (kaput acikken motor gorunur)."""
+    if x < 1.25 or x > 2.45:
+        return 0.0
+    t_in = smoothstep((x - 1.25) / 0.25)
+    t_out = smoothstep((2.45 - x) / 0.25)
+    return 0.20 * min(t_in, t_out)
+
+
 def ring_points(x):
     """Bir X istasyonundaki kesit halkasi (y, z) noktalari - tam halka, 12 nokta.
     Duz ve keskin yuzeyler icin yanlar dikey, omuz cizgisi belirgin."""
     w = interp_ctrl(x, WIDTH_CTRL)
-    top = interp_ctrl(x, TOP_CTRL)
+    top = interp_ctrl(x, TOP_CTRL) - bay_depression(x)
     bottom = interp_ctrl(x, BOTTOM_CTRL)
     mid = bottom + (top - bottom) * 0.55
     right = [
@@ -308,6 +317,82 @@ def build_glass(glass_mat):
     link_object(obj)
     finish_object(obj, glass_mat, smooth=True, subdiv=2)
     return obj
+
+
+def hood_ring(x):
+    """Kaput paneli halkasi: motor yuvasini orten ince panel (x 1.25..2.50)."""
+    w = interp_ctrl(x, WIDTH_CTRL)
+    top = interp_ctrl(x, TOP_CTRL)
+    right = [
+        (0.0, top - 0.16),
+        (0.80 * w, top - 0.13),
+        (0.88 * w, top - 0.02),
+        (0.0, top + 0.01),
+    ]
+    left = [(-y, z) for (y, z) in reversed(right[1:-1])]
+    return right + left
+
+
+def build_hood(paint_mat):
+    """Kaputu ayri obje olarak uretir ve menteşeden acik birakir (motor gorunsun)."""
+    stations = []
+    count = 10
+    for i in range(count):
+        t = i / (count - 1)
+        stations.append(1.25 + t * 1.25)  # 1.25 .. 2.50
+    mesh = loft_mesh(stations, hood_ring)
+    obj = bpy.data.objects.new("Hood", mesh)
+    link_object(obj)
+    finish_object(obj, paint_mat, smooth=True, subdiv=1)
+    # Menteşe: orijini kaputun arka kenarina alip ac
+    try:
+        hinge_z = interp_ctrl(1.25, TOP_CTRL)
+        bpy.context.scene.cursor.location = (1.25, 0, hinge_z)
+        bpy.context.view_layer.objects.active = obj
+        obj.select_set(True)
+        bpy.ops.object.origin_set(type="ORIGIN_CURSOR")
+        obj.rotation_euler = (0, -0.45, 0)  # ~26 derece acik
+        obj.select_set(False)
+        print("[luxury_car] Kaput acik (mentese).")
+    except Exception as exc:
+        print(f"[luxury_car] kaput mentese atlandi: {exc}")
+    return obj
+
+
+def build_engine(block_mat, dark_mat, chrome_mat):
+    """Detayli motor blogu: blok, emme manifoldu, turbo, egzoz, radyator, aku."""
+    parts = []
+    cx, cz = 1.85, 0.78
+    parts.append(add_box("EngineBlock", (cx, 0, cz), (0.65, 0.55, 0.30), block_mat))
+    parts.append(add_box("EngineCover", (cx, 0, cz + 0.20), (0.60, 0.45, 0.08), dark_mat))
+    # Emme borulari (8 adet, for)
+    for i in range(8):
+        x = cx - 0.25 + i * 0.07
+        y = 0.15 if i % 2 == 0 else -0.15
+        parts.append(add_cylinder(f"Intake{i}", (x, y, cz + 0.28), 0.03, 0.14, chrome_mat))
+    # Turbo (torus + merkez)
+    bpy.ops.mesh.primitive_torus_add(
+        major_radius=0.09, minor_radius=0.035, major_segments=20, minor_segments=10,
+        location=(2.15, 0.25, 0.85), rotation=(0, math.pi / 2, 0))
+    turbo = bpy.context.active_object
+    turbo.name = "Turbo"
+    finish_object(turbo, chrome_mat, smooth=True)
+    parts.append(turbo)
+    parts.append(add_cylinder("TurboCenter", (2.15, 0.25, 0.85), 0.05, 0.10,
+                              dark_mat, rotation=(0, math.pi / 2, 0)))
+    # Egzoz manifoldu (iki yan boru)
+    for sy in (0.30, -0.30):
+        parts.append(add_cylinder(f"ExhaustManifold{sy}", (1.85, sy, 0.68),
+                                  0.045, 0.55, chrome_mat, rotation=(0, math.pi / 2, 0)))
+    # Hava filtresi, aku, radyator, amortisor kuleleri
+    parts.append(add_box("AirFilter", (1.55, 0, 0.92), (0.25, 0.30, 0.12), dark_mat))
+    parts.append(add_box("Battery", (2.30, -0.35, 0.80), (0.20, 0.15, 0.15), dark_mat))
+    parts.append(add_box("Radiator", (2.40, 0, 0.70), (0.08, 0.70, 0.35), block_mat))
+    for sy in (0.45, -0.45):
+        parts.append(add_cylinder(f"StrutTower{sy}", (1.45, sy, 0.85), 0.07, 0.20, dark_mat))
+    parts.append(add_cylinder("OilCap", (1.70, 0.20, 1.00), 0.03, 0.05, chrome_mat))
+    print(f"[luxury_car] Motor kuruldu ({len(parts)} parca).")
+    return parts
 
 
 # ---------------------------------------------------------------- tekerlek
@@ -477,13 +562,17 @@ def build_wood_deck(wood_mat, chrome_mat):
     return parts
 
 
-def build_interior(leather_mat, dark_mat):
+def build_interior(leather_mat, dark_mat, screen_mat=None):
     parts = []
     for sy in (0.38, -0.38):
         parts.append(add_box(f"SeatBase{sy}", (0.15, sy, 0.62), (0.55, 0.50, 0.12), leather_mat))
         parts.append(add_box(f"SeatBack{sy}", (-0.25, sy, 0.92), (0.12, 0.50, 0.55),
                              leather_mat, rotation=(0, -0.25, 0)))
+        parts.append(add_box(f"Headrest{sy}", (-0.30, sy, 1.28), (0.10, 0.28, 0.14), leather_mat))
+    parts.append(add_box("CenterConsole", (0.45, 0, 0.75), (0.70, 0.22, 0.18), dark_mat))
     parts.append(add_box("Dashboard", (1.05, 0, 1.02), (0.25, 1.30, 0.18), dark_mat))
+    if screen_mat:
+        parts.append(add_box("Infotainment", (0.95, 0, 1.12), (0.04, 0.55, 0.20), screen_mat))
     bpy.ops.mesh.primitive_torus_add(
         major_radius=0.19, minor_radius=0.02, major_segments=24, minor_segments=8,
         location=(0.85, 0.38, 1.02), rotation=(0.4, 0, 0))
@@ -582,12 +671,16 @@ def build_car():
                                metallic=0.0, roughness=0.35, coat_weight=0.8, coat_roughness=0.15)
     headlight = make_emission_material("HeadlightLens", (1.0, 0.95, 0.85), strength=4.0)
     tail = make_emission_material("Taillight", (1.0, 0.05, 0.05), strength=3.0)
+    engine_mat = make_metal_material("EngineBlock", (0.12, 0.12, 0.13), roughness=0.5)
+    screen = make_emission_material("InfotainmentScreen", (0.2, 0.5, 0.8), strength=1.5)
 
     build_body(paint)
     build_glass(glass)
-    for sx, sy in ((WHEEL_X, WHEEL_Y), (WHEEL_X, -WHEEL_Y),
-                   (-WHEEL_X, WHEEL_Y), (-WHEEL_X, -WHEEL_Y)):
-        build_wheel(f"Wheel_{sx}_{sy}", (sx, sy, WHEEL_RADIUS), tire, chrome, titanium)
+    build_hood(paint)
+    build_engine(engine_mat, titanium, chrome)
+    for (sx, sy), wname in (((WHEEL_X, WHEEL_Y), "WheelFL"), ((WHEEL_X, -WHEEL_Y), "WheelFR"),
+                            ((-WHEEL_X, WHEEL_Y), "WheelRL"), ((-WHEEL_X, -WHEEL_Y), "WheelRR")):
+        build_wheel(wname, (sx, sy, WHEEL_RADIUS), tire, chrome, titanium)
     build_grille(chrome, titanium)
     build_headlights(chrome, headlight)
     build_taillights(chrome, tail)
@@ -595,16 +688,24 @@ def build_car():
     build_exhausts(chrome, titanium)
     build_mirrors(chrome, paint2)
     build_wood_deck(wood, chrome)
-    build_interior(leather, titanium)
+    build_interior(leather, titanium, screen)
     build_studio()
     print("[luxury_car] Arac insa edildi.")
 
 
 def export_glb(filepath):
+    """Govde-only .glb export eder (tekerlekler haric - Godot'ta ayri animasyonlu)."""
     os.makedirs(os.path.dirname(os.path.abspath(filepath)), exist_ok=True)
+    bpy.ops.object.select_all(action="DESELECT")
+    count = 0
+    for obj in bpy.context.scene.objects:
+        if obj.type == "MESH" and not obj.name.startswith("Wheel") and obj.name != "StudioGround":
+            obj.select_set(True)
+            count += 1
+    print(f"[luxury_car] Export secimi: {count} obje (tekerlekler haric)")
     bpy.ops.export_scene.gltf(
         filepath=filepath, export_format="GLB",
-        use_selection=False, export_apply=True, export_yup=True)
+        use_selection=True, export_apply=True, export_yup=True)
     print(f"[luxury_car] glTF export: {filepath}")
 
 

@@ -150,10 +150,16 @@ def add_compositor_glare():
     if viewer is None:
         viewer = nodes.new(type="CompositorNodeViewer")
     glare = nodes.new(type="CompositorNodeGlare")
-    glare.glare_type = "FOG_GLOW"
-    glare.quality = "HIGH"
-    glare.threshold = 0.8
-    glare.size = 7
+    # Blender 5.x: input soketleri; eski: ozellikler (glare_type vb.)
+    try:
+        glare.inputs["Type"].default_value = "FOG_GLOW"
+        glare.inputs["Quality"].default_value = "HIGH"
+        glare.inputs["Threshold"].default_value = 0.8
+    except Exception:
+        glare.glare_type = "FOG_GLOW"
+        glare.quality = "HIGH"
+        glare.threshold = 0.8
+        glare.size = 7
     # Baglantilari yeniden kur
     try:
         links.new(render_layers.outputs["Image"], glare.inputs["Image"])

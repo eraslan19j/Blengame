@@ -1,32 +1,78 @@
 extends Node3D
-## Luks GT arac kontrolu: WASD surus, Shift boost, Space el freni (drift).
-## VFX: drift dumanı + hız çizgileri + far ışıkları otomatik yönetilir.
-## Godot 4.7 GDScript.
+## Luks GT arac kontrolu (CarX Street tarzi):
+## - Klavye + dokunmatik butonlar (HUD'dan beslenir)
+## - Hareketli tekerlekler: donus (hiza) + on direksiyon acisi
+## - Kamera modlari: yakin/uzak/kaput/ust (C veya HUD butonu)
+## - Boost (Shift), el freni/drift (Space), reset (R)
+## Godot 4.7 GDScript. Arac ileri = -Z (Godot standardi).
 
-const MAX_SPEED := 18.0
-const BOOST_SPEED := 28.0
-const ACCEL := 12.0
-const BRAKE := 20.0
-const TURN_SPEED := 1.8
+const MAX_SPEED := 22.0
+const BOOST_SPEED := 32.0
+const ACCEL := 14.0
+const BRAKE := 24.0
+const TURN_SPEED := 1.9
+const MAX_STEER := 0.55  # radyan, on tekerlek max aci
+const WHEEL_RADIUS := 0.36
 const GRAVITY := 20.0
 
 var speed: float = 0.0
 var velocity_y: float = 0.0
 var drifting: bool = false
+var steer_angle: float = 0.0
+var camera_mode: int = 0  # 0 yakin, 1 uzak, 2 kaput, 3 ust
+var steer_sensitivity: float = 1.0
 
+# HUD dokunmatik girdileri (hud.gd tarafindan yazilir)
+var touch_gas: bool = false
+var touch_brake: bool = false
+var touch_left: bool = false
+var touch_right: bool = false
+
+@onready var wheel_fl_pivot: Node3D = $WheelFL_Pivot
+@onready var wheel_fr_pivot: Node3D = $WheelFR_Pivot
+@onready var wheel_fl_spin: Node3D = $WheelFL_Pivot/Spinner
+@onready var wheel_fr_spin: Node3D = $WheelFR_Pivot/Spinner
+@onready var wheel_rl_spin: Node3D = $WheelRL_Pivot/Spinner
+@onready var wheel_rr_spin: Node3D = $WheelRR_Pivot/Spinner
 @onready var drift_smoke: GPUParticles3D = $VFX/DriftSmoke
 @onready var speed_lines: GPUParticles3D = $VFX/SpeedLines
-@onready var headlights: Array[SpotLight3D] = [$HeadlightL, $HeadlightR]
 
 func _ready() -> void:
 	drift_smoke.emitting = false
 	speed_lines.emitting = false
 
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		pass
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_C:
+			cycle_camera()
+		elif event.keycode == KEY_R:
+			reset_car()
+
+func cycle_camera() -> void:
+	camera_mode = (camera_mode + 1) % 4
+	var rig := get_node_or_null("CameraRig")
+	if rig and rig.has_method("set_mode"):
+		rig.set_mode(camera_mode)
+
+func reset_car() -> void:
+	speed = 0.0
+	velocity_y = 0.0
+	global_position = Vector3(0, 0, 0)
+	rotation = Vector3.ZERO
+
 func _physics_process(delta: float) -> void:
-	var throttle := Input.get_axis("ui_down", "ui_up")  # W ileri, S geri
-	var steer := Input.get_axis("ui_left", "ui_right")
+	# --- Girdi: klavye + dokunmatik ---
+	var gas := Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP) or touch_gas
+	var brake := Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN) or touch_brake
+	var left := Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT) or touch_left
+	var right := Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT) or touch_right
 	var boosting := Input.is_key_pressed(KEY_SHIFT)
 	var handbrake := Input.is_key_pressed(KEY_SPACE)
+
+	var throttle := (1.0 if gas else 0.0) - (1.0 if brake else 0.0)
+	var steer := (1.0 if left else 0.0) - (1.0 if right else 0.0)
 
 	drifting = handbrake and absf(speed) > 4.0
 
@@ -41,14 +87,25 @@ func _physics_process(delta: float) -> void:
 	if handbrake:
 		speed = move_toward(speed, 0.0, 14.0 * delta)
 
-	# Direksiyon (hizla orantili, drift'te daha keskin)
-	var turn := TURN_SPEED * (1.6 if drifting else 1.0)
-	rotation.y -= steer * turn * delta * clampf(absf(speed) / MAX_SPEED, 0.0, 1.0) * signf(speed if speed != 0.0 else 1.0)
+	# --- Direksiyon: govde + on tekerlek acisi ---
+	var speed_factor := clampf(absf(speed) / MAX_SPEED, 0.0, 1.0)
+	var turn := TURN_SPEED * (1.6 if drifting else 1.0) * steer_sensitivity
+	rotation.y -= steer * turn * delta * speed_factor * signf(speed if speed != 0.0 else 1.0)
+	steer_angle = lerpf(steer_angle, steer * MAX_STEER, 10.0 * delta)
+	wheel_fl_pivot.rotation.y = steer_angle
+	wheel_fr_pivot.rotation.y = steer_angle
 
-	# Ileri hareket + yer cekimi
+	# --- Tekerlek donusu (hiz / yaricap) ---
+	var spin := speed * delta / WHEEL_RADIUS
+	wheel_fl_spin.rotation.x += spin
+	wheel_fr_spin.rotation.x += spin
+	wheel_rl_spin.rotation.x += spin
+	wheel_rr_spin.rotation.x += spin
+
+	# --- Ileri hareket + yer cekimi ---
 	var forward := -global_transform.basis.z
 	global_position += forward * speed * delta
-	if not is_on_floor():
+	if global_position.y > 0.01:
 		velocity_y -= GRAVITY * delta
 		global_position.y = maxf(global_position.y + velocity_y * delta, 0.0)
 	else:
@@ -60,9 +117,8 @@ func _physics_process(delta: float) -> void:
 func _update_vfx(boosting: bool) -> void:
 	drift_smoke.emitting = drifting
 	speed_lines.emitting = boosting and absf(speed) > MAX_SPEED * 0.7
-	# Hiz arttikca hiz cizgisi yogunlugu
 	if speed_lines.emitting:
 		speed_lines.amount_ratio = clampf(absf(speed) / BOOST_SPEED, 0.3, 1.0)
 
-func is_on_floor() -> bool:
-	return global_position.y <= 0.01
+func get_speed_kmh() -> float:
+	return absf(speed) * 3.6
