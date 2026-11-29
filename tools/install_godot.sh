@@ -90,17 +90,21 @@ echo "Tamam. Kullanim: godot --version"
 if [[ "$INSTALL_TEMPLATES" -eq 1 ]]; then
   echo "== Export template'leri kuruluyor =="
   TPL_FILE="Godot_v${GODOT_TAG}_export_templates.tpz"
-  curl -fL --retry 3 -o "${TMPDIR_DL}/${TPL_FILE}" "${BASE}/${TPL_FILE}" || {
-    echo "UYARI: template indirilemedi, atlaniyor." >&2;
-  }
-  if [[ -f "${TMPDIR_DL}/${TPL_FILE}" ]]; then
-    TPL_DIR="${HOME}/.local/share/godot/export_templates/${GODOT_TAG}"
-    mkdir -p "$TPL_DIR"
-    if command -v unzip >/dev/null 2>&1; then
-      unzip -o "${TMPDIR_DL}/${TPL_FILE}" -d "$TPL_DIR"
-    else
-      python3 -c "import zipfile,sys; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])" "${TMPDIR_DL}/${TPL_FILE}" "$TPL_DIR"
-    fi
-    echo "Template'ler: $TPL_DIR"
-  fi
+  curl -fL --retry 3 -o "${TMPDIR_DL}/${TPL_FILE}" "${BASE}/${TPL_FILE}"
+  TPL_DIR="${HOME}/.local/share/godot/export_templates/${GODOT_TAG/-/.}"
+  mkdir -p "$TPL_DIR"
+  python3 - "${TMPDIR_DL}/${TPL_FILE}" "$TPL_DIR" <<'PYCODE'
+import pathlib, shutil, sys, zipfile
+archive, target = map(pathlib.Path, sys.argv[1:])
+with zipfile.ZipFile(archive) as z:
+    for info in z.infolist():
+        parts = pathlib.PurePosixPath(info.filename).parts
+        if len(parts) == 2 and parts[0] == "templates" and not info.is_dir():
+            with z.open(info) as source, (target / parts[1]).open("wb") as dest:
+                shutil.copyfileobj(source, dest)
+for name in ("android_debug.apk", "android_release.apk", "version.txt"):
+    if not (target / name).is_file():
+        raise SystemExit(f"Eksik export template: {name}")
+PYCODE
+  echo "Template'ler: $TPL_DIR"
 fi

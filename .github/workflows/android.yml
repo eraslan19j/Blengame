@@ -2,12 +2,16 @@ name: Android APK uretimi
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'arena/**']
   pull_request:
   workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build-apk:
@@ -44,11 +48,11 @@ jobs:
           bash tools/install_godot.sh --templates
           godot --version
 
-      - name: Debug keystore uret
+      # This public key is for test builds only. Never use it for a production release.
+      - name: Sabit test imzasini hazirla
         run: |
-          keytool -genkeypair -v -keystore debug.keystore -alias androiddebugkey \
-            -keypass android -storepass android -keyalg RSA -keysize 2048 \
-            -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          keytool -list -keystore tools/android/debug.keystore -storepass android -alias androiddebugkey
+          cp tools/android/debug.keystore debug.keystore
           mkdir -p ~/.android
           cp debug.keystore ~/.android/debug.keystore
 
@@ -56,16 +60,35 @@ jobs:
         run: |
           export PATH="$HOME/.local/bin:$PATH"
           mkdir -p build/android
-          cp debug.keystore game/debug.keystore 2>/dev/null || true
-          godot --headless --path game --import 2>&1 | tail -5 || true
-          godot --headless --path game --export-release "Android" build/android/blengame.apk 2>&1 | tail -30
-          ls -lh build/android/
+          cp debug.keystore game/debug.keystore
+          mkdir -p "$HOME/.config/godot"
+          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          EOF
+          if ! { godot --headless --path game --import && godot --headless --path game --export-release "Android" "$GITHUB_WORKSPACE/build/android/blengame.apk"; } > "$RUNNER_TEMP/godot-export.log" 2>&1; then
+            cat "$RUNNER_TEMP/godot-export.log"
+            python3 - "$RUNNER_TEMP/godot-export.log" <<'PY'
+          import sys
+          text = open(sys.argv[1], errors="replace").read()[-12000:]
+          text = text.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+          print('::error title=Godot export failed::' + text)
+          PY
+            exit 1
+          fi
+          test -s build/android/blengame.apk
+          unzip -t build/android/blengame.apk >/dev/null
+          ls -lh build/android/blengame.apk
 
       - name: APK artifact yukle
         uses: actions/upload-artifact@v4
         with:
           name: blengame-apk
           path: build/android/blengame.apk
+          if-no-files-found: error
 
       - name: Guncel APK Release'ini guncelle (sadece main, tek release)
         if: github.ref == 'refs/heads/main'
