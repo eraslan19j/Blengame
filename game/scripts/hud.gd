@@ -15,12 +15,12 @@ const SETTINGS_PATH := "user://settings.cfg"
 
 var car: Node3D = null
 var drive_touches: Dictionary = {}
-var mouse_buttons := {"gas": false, "brake": false, "left": false, "right": false}
+var mouse_buttons := {"gas": false, "brake": false, "left": false, "right": false, "handbrake": false, "boost": false}
 
 func is_control_at(pos: Vector2) -> bool:
 	if settings_panel.visible:
 		return true
-	for control in [$BottomRight/GasButton, $BottomRight/BrakeButton, $BottomLeft/LeftButton, $BottomLeft/RightButton, $TopRight/CameraButton, $TopRight/ResetButton, $TopRight/SettingsButton]:
+	for control in [$BottomRight/GasButton, $BottomRight/BrakeButton, $BottomLeft/LeftButton, $BottomLeft/RightButton, $TopRight/CameraButton, $TopRight/ResetButton, $TopRight/SettingsButton, $BottomCenter/HandbrakeButton, $BottomCenter/BoostButton]:
 		if control.get_global_rect().has_point(pos):
 			return true
 	return false
@@ -28,7 +28,7 @@ func is_control_at(pos: Vector2) -> bool:
 func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		if event.pressed and not settings_panel.visible:
-			var controls := {"gas": $BottomRight/GasButton, "brake": $BottomRight/BrakeButton, "left": $BottomLeft/LeftButton, "right": $BottomLeft/RightButton}
+			var controls := {"gas": $BottomRight/GasButton, "brake": $BottomRight/BrakeButton, "left": $BottomLeft/LeftButton, "right": $BottomLeft/RightButton, "handbrake": $BottomCenter/HandbrakeButton, "boost": $BottomCenter/BoostButton}
 			for key in controls:
 				if controls[key].get_global_rect().has_point(event.position):
 					drive_touches[event.index] = key
@@ -51,6 +51,8 @@ func _apply_drive_input() -> void:
 	car.touch_brake = mouse_buttons["brake"] or active.has("brake")
 	car.touch_left = mouse_buttons["left"] or active.has("left")
 	car.touch_right = mouse_buttons["right"] or active.has("right")
+	car.touch_handbrake = mouse_buttons["handbrake"] or active.has("handbrake")
+	car.touch_boost = mouse_buttons["boost"] or active.has("boost")
 
 func _ready() -> void:
 	car = get_parent()
@@ -63,6 +65,10 @@ func _ready() -> void:
 	$BottomLeft/LeftButton.button_up.connect(func() -> void: _set_mouse_button("left", false))
 	$BottomLeft/RightButton.button_down.connect(func() -> void: _set_mouse_button("right", true))
 	$BottomLeft/RightButton.button_up.connect(func() -> void: _set_mouse_button("right", false))
+	$BottomCenter/HandbrakeButton.button_down.connect(func() -> void: _set_mouse_button("handbrake", true))
+	$BottomCenter/HandbrakeButton.button_up.connect(func() -> void: _set_mouse_button("handbrake", false))
+	$BottomCenter/BoostButton.button_down.connect(func() -> void: _set_mouse_button("boost", true))
+	$BottomCenter/BoostButton.button_up.connect(func() -> void: _set_mouse_button("boost", false))
 	$TopRight/CameraButton.pressed.connect(func() -> void: car.cycle_camera())
 	$TopRight/ResetButton.pressed.connect(func() -> void: car.reset_car())
 	$TopRight/SettingsButton.pressed.connect(func() -> void: settings_panel.visible = not settings_panel.visible)

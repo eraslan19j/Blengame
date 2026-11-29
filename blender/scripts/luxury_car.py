@@ -686,6 +686,8 @@ def build_car():
         pivot = bpy.data.objects.new(wname + "_SpinPivot", None)
         bpy.context.collection.objects.link(pivot)
         pivot.location = location
+        # Resolve the pivot's world matrix before preserving each part's transform.
+        bpy.context.view_layer.update()
         for part in parts:
             world = part.matrix_world.copy()
             part.parent = pivot

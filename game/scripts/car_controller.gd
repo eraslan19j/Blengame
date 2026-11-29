@@ -28,6 +28,8 @@ var touch_gas: bool = false
 var touch_brake: bool = false
 var touch_left: bool = false
 var touch_right: bool = false
+var touch_handbrake: bool = false
+var touch_boost: bool = false
 
 @onready var wheel_fl_pivot: Node3D = $WheelFL_Pivot
 @onready var wheel_fr_pivot: Node3D = $WheelFR_Pivot
@@ -71,8 +73,8 @@ func _physics_process(delta: float) -> void:
 	var brake := Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN) or touch_brake
 	var left := Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT) or touch_left
 	var right := Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT) or touch_right
-	var boosting := Input.is_key_pressed(KEY_SHIFT)
-	var handbrake := Input.is_key_pressed(KEY_SPACE)
+	var boosting := Input.is_key_pressed(KEY_SHIFT) or touch_boost
+	var handbrake := Input.is_key_pressed(KEY_SPACE) or touch_handbrake
 
 	var throttle := (1.0 if gas else 0.0) - (1.0 if brake else 0.0)
 	var steer := (1.0 if left else 0.0) - (1.0 if right else 0.0)

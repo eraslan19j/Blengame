@@ -36,7 +36,8 @@ Ayarlar `user://settings.cfg` altına kaydedilir.
 Boş ekran alanında parmağınızı sürükleyerek kamerayı aracın etrafında 360°
 döndürebilirsiniz; masaüstünde boş alanda sol fare tuşuyla sürükleyin. Kamera
 modunu değiştirmek bakış açısını sıfırlar. Gaz ve direksiyon aynı anda farklı
-parmaklarla kullanılabilir. FOV ayarı kamera modlarına uygulanır.
+parmaklarla kullanılabilir. EL FRENİ ve BOOST butonları mobilde de kullanılabilir.
+FOV ayarı kamera modlarına uygulanır.
 
 Tekerlekler Blender'da üretilen jant, lastik ve bijon geometrisini kullanır.
 Blender dosyasında dönüş önizlemesi vardır; oyunda dönüş hıza ve yönü direksiyon
